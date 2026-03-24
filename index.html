@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบธนาคารจำลอง</title>
+    <style>
+        body { font-family: 'Tahoma', sans-serif; background-color: #eef2f7; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin-bottom: 25px; width: 100%; max-width: 450px; border-top: 8px solid #0056b3; }
+        h2 { color: #0056b3; margin-top: 0; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #555; }
+        input { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 15px; background: #0056b3; color: white; border: none; border-radius: 8px; font-size: 18px; cursor: pointer; margin-top: 20px; font-weight: bold; }
+        button:hover { background: #003d80; }
+        .result-box { margin-top: 20px; padding: 20px; border-radius: 10px; display: none; background: #f8f9fa; border: 1px solid #dee2e6; line-height: 1.6; }
+        .highlight { color: #d32f2f; font-weight: bold; font-size: 1.2em; }
+        .reset-btn { background: #6c757d; margin-top: 10px; font-size: 14px; padding: 10px; }
+    </style>
+</head>
+<body>
+
+    <h1>ยินดีต้อนรับสู่ Kttp Bank</h1>
+
+    <div class="card">
+        <h2>💰 คำนวณเงินฝาก</h2>
+        <label>1. คุณลูกค้าต้องการฝากเงินต้นเท่าไหร่? (บาท)</label>
+        <input type="number" id="p_dep" placeholder="เช่น 50000">
+        
+        <label>2. ลูกค้าจะฝากเพิ่มรายเดือนเท่าไหร่? (บาท)</label>
+        <input type="number" id="m_dep" placeholder="เช่น 1000 (ถ้าไม่มีใส่ 0)">
+        
+        <label>3. ลูกค้าจะฝากกี่ปี? (ไม่ถอนเลย)</label>
+        <input type="number" id="t_dep" placeholder="เช่น 5">
+        
+        <button onclick="calcDep()">ยืนยันและคำนวณ</button>
+        <div id="resDep" class="result-box">
+            <div id="txtDep"></div>
+            <button class="reset-btn" onclick="resetForm('dep')">รับลูกค้าคนใหม่</button>
+        </div>
+    </div>
+
+    <div class="card" style="border-top-color: #e67e22;">
+        <h2>🏠 คำนวณเงินกู้</h2>
+        <label>1. คุณลูกค้าต้องการกู้เงินต้นเท่าไหร่? (บาท)</label>
+        <input type="number" id="p_loan" placeholder="เช่น 1000000">
+        
+        <label>2. ลูกค้าจะผ่อนให้หมดในกี่ปี?</label>
+        <input type="number" id="t_loan" placeholder="เช่น 10">
+        
+        <button style="background: #e67e22;" onclick="calcLoan()">ยืนยันและคำนวณ</button>
+        <div id="resLoan" class="result-box">
+            <div id="txtLoan"></div>
+            <button class="reset-btn" onclick="resetForm('loan')">รับลูกค้าคนใหม่</button>
+        </div>
+    </div>
+
+<script>
+    function calcDep() {
+        let p = parseFloat(document.getElementById('p_dep').value) || 0;
+        let m = parseFloat(document.getElementById('m_dep').value) || 0;
+        let t = parseFloat(document.getElementById('t_dep').value) || 0;
+        
+        // เงื่อนไขดอกเบี้ย: น้อยกว่าแสนได้ 1.5%, แสนขึ้นไปได้ 2.0%
+        let rate = (p < 100000) ? 1.5 : 2.0;
+        let r_monthly = (rate / 100) / 12;
+        let months = t * 12;
+
+        let total = p * Math.pow(1 + r_monthly, months);
+        if (m > 0) {
+            total += m * ((Math.pow(1 + r_monthly, months) - 1) / r_monthly);
+        }
+
+        document.getElementById('txtDep').innerHTML = `
+            ธนาคารให้ดอกเบี้ยคุณ: <span class="highlight">${rate}% ต่อปี</span><br>
+            เงินต้น ${p.toLocaleString()} บาท + ออมรายเดือน ${m.toLocaleString()} บาท<br>
+            เมื่อครบ ${t} ปี คุณจะได้รับเงินรวมทั้งหมด:<br>
+            <span class="highlight">${total.toLocaleString(undefined,{maximumFractionDigits:2})} บาท</span>
+        `;
+        document.getElementById('resDep').style.display = 'block';
+    }
+
+    function calcLoan() {
+        let p = parseFloat(document.getElementById('p_loan').value) || 0;
+        let t = parseFloat(document.getElementById('t_loan').value) || 0;
+        let annualRate = 5.5; // ดอกเบี้ยเงินกู้สมมติ 5.5% ต่อปี
+        let r = (annualRate / 100) / 12;
+        let n = t * 12;
+
+        if (p > 0 && t > 0) {
+            let monthly = (p * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+            document.getElementById('txtLoan').innerHTML = `
+                ธนาคารคิดดอกเบี้ยกู้: <span class="highlight">${annualRate}% ต่อปี</span><br>
+                (คิดเป็น ${(annualRate/12).toFixed(3)}% ต่อเดือน)<br>
+                ยอดกู้ ${p.toLocaleString()} บาท ระยะเวลา ${t} ปี<br>
+                คุณลูกค้าต้องผ่อนชำระเดือนละ:<br>
+                <span class="highlight">${monthly.toLocaleString(undefined,{maximumFractionDigits:2})} บาท</span>
+            `;
+            document.getElementById('resLoan').style.display = 'block';
+        }
+    }
+
+    function resetForm(type) {
+        if(type === 'dep') {
+            document.getElementById('p_dep').value = ''; document.getElementById('m_dep').value = ''; 
+            document.getElementById('t_dep').value = ''; document.getElementById('resDep').style.display = 'none';
+        } else {
+            document.getElementById('p_loan').value = ''; document.getElementById('t_loan').value = '';
+            document.getElementById('resLoan').style.display = 'none';
+        }
+    }
+</script>
+</body>
+</html>
